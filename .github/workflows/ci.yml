@@ -33,7 +33,7 @@ jobs:
         run: pnpm run check -- --targets=rust,desktop,windows-package
       - name: Upload Windows artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-artifacts
           path: |
@@ -71,7 +71,7 @@ jobs:
           script: pnpm run android:smoke -- --require-device
       - name: Upload Android artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-artifacts
           path: |
