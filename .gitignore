@@ -1,0 +1,75 @@
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor and IDE state
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*.tmp
+*.orig
+*.rej
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and coverage
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+coverage/
+
+# Node and frontend build output
+node_modules/
+.pnpm-store/
+.vite/
+dist/
+*.tsbuildinfo
+apps/desktop/.test-dist/
+
+# Rust and native build output
+target/
+**/*.rs.bk
+
+# Android and Gradle local state
+.gradle/
+**/.cxx/
+**/.kotlin/
+**/build/
+**/captures/
+apps/android/local.properties
+
+# Tauri generated and native output
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Windows, .NET, and installer output
+bin/
+obj/
+*.wixobj
+*.wixpdb
+*.msi
+*.msp
+*.cab
+
+# Build artifacts and local release bundles
+artifacts/
+
+# Signing material and local secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.crt
+*.snk

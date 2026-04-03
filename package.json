@@ -1,0 +1,43 @@
+{
+  "name": "backup-device-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": "9.15.9"
+  },
+  "scripts": {
+    "bootstrap": "node ./scripts/bootstrap.mjs",
+    "doctor": "node ./scripts/doctor.mjs",
+    "doctor:json": "node ./scripts/doctor.mjs --json",
+    "proto:lint": "pnpm exec buf lint",
+    "proto:generate": "pnpm exec buf generate",
+    "proto:breaking": "pnpm exec buf breaking --against .\\proto\\baseline.binpb",
+    "proto:baseline": "pnpm exec buf build -o .\\proto\\baseline.binpb",
+    "check": "node ./scripts/check.mjs",
+    "build:all": "node ./scripts/build-all.mjs",
+    "test:all": "node ./scripts/test-all.mjs",
+    "rust:fmt": "node ./scripts/rust-fmt.mjs",
+    "rust:clippy": "node ./scripts/rust-clippy.mjs",
+    "rust:test": "node ./scripts/rust-test.mjs",
+    "service:smoke": "node ./scripts/service-smoke.mjs",
+    "desktop:dev": "pnpm --dir apps/desktop dev",
+    "desktop:build": "pnpm --dir apps/desktop build",
+    "desktop:lint": "pnpm --dir apps/desktop lint",
+    "desktop:typecheck": "pnpm --dir apps/desktop typecheck",
+    "desktop:native:build": "node ./scripts/desktop-native-build.mjs",
+    "desktop:native:smoke": "node ./scripts/desktop-native-smoke.mjs",
+    "android:build": "node ./scripts/android-build.mjs",
+    "android:test": "node ./scripts/android-test.mjs",
+    "android:smoke": "node ./scripts/android-smoke.mjs",
+    "package:windows": "node ./scripts/package-windows.mjs",
+    "windows:smoke": "node ./scripts/windows-package-smoke.mjs",
+    "format": "prettier --check ."
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.67.0",
+    "@bufbuild/protoc-gen-es": "^2.11.0",
+    "prettier": "^3.4.2"
+  }
+}

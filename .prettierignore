@@ -1,0 +1,7 @@
+artifacts/
+target/
+apps/android/gradle/wrapper/gradle-wrapper.jar
+apps/desktop/src/generated/
+apps/desktop/.test-dist/
+apps/desktop/src-tauri/gen/schemas/
+packaging/windows/*.wxs

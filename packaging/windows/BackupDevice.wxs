@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Backup Device"
+    Manufacturer="Backup Device"
+    Version="0.1.0"
+    UpgradeCode="E5B22CBF-B1F5-4F4A-A917-7F1A2CB7D0C0">
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Backup Device" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuDir" Name="Backup Device" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="Backup Device" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="ShortcutComponent" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ServiceComponent" Guid="*">
+        <File Id="BackupServiceExe" Source="$(var.StageDir)\backup-service.exe" KeyPath="yes" />
+        <ServiceInstall
+          Id="InstallBackupService"
+          Name="BackupDeviceService"
+          DisplayName="Backup Device Service"
+          Description="Background repository and transfer service for Backup Device."
+          Start="auto"
+          Type="ownProcess"
+          Vital="yes"
+          ErrorControl="normal" />
+        <ServiceControl
+          Id="ControlBackupService"
+          Name="BackupDeviceService"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+      </Component>
+
+      <Component Id="DesktopShellComponent" Guid="*">
+        <File Id="DesktopShellExe" Source="$(var.StageDir)\backup_platform_desktop.exe" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles">
+      <ComponentRef Id="DesktopShellComponent" />
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <DirectoryRef Id="ProgramMenuDir">
+      <Component Id="ShortcutComponent" Guid="*">
+        <Shortcut
+          Id="BackupDeviceDesktopShortcut"
+          Name="Backup Device"
+          Target="[INSTALLFOLDER]backup_platform_desktop.exe"
+          WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="ProgramMenuDirRemove" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\BackupDevice" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

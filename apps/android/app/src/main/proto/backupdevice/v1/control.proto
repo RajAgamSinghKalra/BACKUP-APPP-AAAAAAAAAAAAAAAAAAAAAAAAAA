@@ -1,0 +1,482 @@
+syntax = "proto3";
+
+package backupdevice.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "BackupdeviceControlProto";
+option java_package = "com.backupdevice.contract.v1";
+
+enum BackupScopeKind {
+  BACKUP_SCOPE_KIND_UNSPECIFIED = 0;
+  BACKUP_SCOPE_KIND_PHOTOS = 1;
+  BACKUP_SCOPE_KIND_VIDEOS = 2;
+  BACKUP_SCOPE_KIND_AUDIO = 3;
+  BACKUP_SCOPE_KIND_DOCUMENTS = 4;
+  BACKUP_SCOPE_KIND_DOWNLOADS = 5;
+  BACKUP_SCOPE_KIND_CUSTOM_FOLDERS = 6;
+  BACKUP_SCOPE_KIND_ALL_SHARED_STORAGE = 7;
+}
+
+enum CompressionKind {
+  COMPRESSION_KIND_UNSPECIFIED = 0;
+  COMPRESSION_KIND_NONE = 1;
+  COMPRESSION_KIND_ZSTD = 2;
+}
+
+enum BackupSessionState {
+  BACKUP_SESSION_STATE_UNSPECIFIED = 0;
+  BACKUP_SESSION_STATE_OPEN = 1;
+  BACKUP_SESSION_STATE_COMMITTED = 2;
+  BACKUP_SESSION_STATE_CANCELED = 3;
+}
+
+enum RestoreJobStatus {
+  RESTORE_JOB_STATUS_UNSPECIFIED = 0;
+  RESTORE_JOB_STATUS_PENDING = 1;
+  RESTORE_JOB_STATUS_RUNNING = 2;
+  RESTORE_JOB_STATUS_COMPLETED = 3;
+  RESTORE_JOB_STATUS_FAILED = 4;
+  RESTORE_JOB_STATUS_CANCELED = 5;
+}
+
+enum RepositoryHealthState {
+  REPOSITORY_HEALTH_STATE_UNSPECIFIED = 0;
+  REPOSITORY_HEALTH_STATE_HEALTHY = 1;
+  REPOSITORY_HEALTH_STATE_DEGRADED = 2;
+  REPOSITORY_HEALTH_STATE_UNHEALTHY = 3;
+}
+
+enum IntegrityScanMode {
+  INTEGRITY_SCAN_MODE_UNSPECIFIED = 0;
+  INTEGRITY_SCAN_MODE_QUICK = 1;
+  INTEGRITY_SCAN_MODE_FULL = 2;
+}
+
+enum IntegrityFindingKind {
+  INTEGRITY_FINDING_KIND_UNSPECIFIED = 0;
+  INTEGRITY_FINDING_KIND_MISSING_PAYLOAD = 1;
+  INTEGRITY_FINDING_KIND_ORPHAN_CHUNK_FILE = 2;
+  INTEGRITY_FINDING_KIND_REF_COUNT_MISMATCH = 3;
+  INTEGRITY_FINDING_KIND_MANIFEST_EXPORT_MISSING = 4;
+  INTEGRITY_FINDING_KIND_METADATA_MISMATCH = 5;
+  INTEGRITY_FINDING_KIND_DECRYPT_FAILED = 6;
+  INTEGRITY_FINDING_KIND_DECOMPRESSION_FAILED = 7;
+  INTEGRITY_FINDING_KIND_DIGEST_MISMATCH = 8;
+}
+
+message DeviceIdentity {
+  string device_id = 1;
+  string display_name = 2;
+  string device_slug = 3;
+  string platform = 4;
+  bytes certificate_fingerprint = 5;
+}
+
+message BackupScope {
+  BackupScopeKind kind = 1;
+  repeated string include_patterns = 2;
+  repeated string exclude_patterns = 3;
+}
+
+message IdlePolicy {
+  bool enabled = 1;
+  uint32 cpu_percent_threshold = 2;
+  uint32 gpu_percent_threshold = 3;
+  uint32 memory_percent_threshold = 4;
+  uint32 drive_percent_threshold = 5;
+  uint32 start_after_idle_seconds = 6;
+  uint32 stop_after_busy_seconds = 7;
+  bool require_unmetered_network = 8;
+  bool enhanced_usage_access = 9;
+  bool requires_charging = 10;
+  bool requires_device_idle = 11;
+  uint32 min_battery_percent = 12;
+}
+
+message RepositoryConfig {
+  string volume_guid = 1;
+  string drive_label = 2;
+  string repository_root = 3;
+  uint64 max_repository_bytes = 4;
+  bool telemetry_opt_in = 5;
+}
+
+message DevicePolicy {
+  DeviceIdentity device = 1;
+  repeated BackupScope scopes = 2;
+  IdlePolicy idle_policy = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message ChunkDescriptor {
+  string chunk_id = 1;
+  uint64 offset = 2;
+  uint64 length = 3;
+  bytes digest = 4;
+  bytes nonce = 5;
+  CompressionKind compression = 6;
+}
+
+message FileEntry {
+  string relative_path = 1;
+  uint64 original_size = 2;
+  repeated string chunk_ids = 3;
+}
+
+message SnapshotManifest {
+  string snapshot_id = 1;
+  string repository_id = 2;
+  DeviceIdentity device = 3;
+  repeated BackupScope scopes = 4;
+  repeated FileEntry files = 5;
+  repeated ChunkDescriptor chunks = 6;
+  uint64 total_bytes = 7;
+  google.protobuf.Timestamp created_at = 8;
+  uint32 manifest_version = 9;
+  bytes signature = 10;
+}
+
+message BackupSession {
+  string session_id = 1;
+  DeviceIdentity device = 2;
+  repeated BackupScope scopes = 3;
+  BackupSessionState state = 4;
+  IdlePolicy effective_idle_policy = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message RestoreJob {
+  string restore_job_id = 1;
+  string snapshot_id = 2;
+  string target_path = 3;
+  repeated string selected_paths = 4;
+  RestoreJobStatus status = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp completed_at = 8;
+  string error_message = 9;
+}
+
+message RemoteEndpointRecord {
+  string device_id = 1;
+  string public_uri = 2;
+  string local_uri = 3;
+  string transport = 4;
+  bytes signature = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message RepositorySummary {
+  string repository_id = 1;
+  string repository_root = 2;
+  string volume_guid = 3;
+  string drive_label = 4;
+  uint64 max_repository_bytes = 5;
+  google.protobuf.Timestamp created_at = 6;
+  uint32 device_count = 7;
+  uint32 snapshot_count = 8;
+}
+
+message RepositoryHealthReport {
+  RepositoryHealthState status = 1;
+  uint64 logical_bytes = 2;
+  uint64 physical_bytes = 3;
+  uint64 dedupe_saved_bytes = 4;
+  uint32 device_count = 5;
+  uint32 snapshot_count = 6;
+  uint32 chunk_count = 7;
+  uint32 missing_payload_chunks = 8;
+  uint32 corrupt_chunks = 9;
+  uint32 orphan_chunk_files = 10;
+  uint32 quota_percent_used = 11;
+  google.protobuf.Timestamp last_integrity_scan_at = 12;
+}
+
+message IntegrityFinding {
+  IntegrityFindingKind kind = 1;
+  string chunk_id = 2;
+  string snapshot_id = 3;
+  string path = 4;
+  string details = 5;
+}
+
+message IntegrityScanReport {
+  IntegrityScanMode mode = 1;
+  google.protobuf.Timestamp started_at = 2;
+  google.protobuf.Timestamp completed_at = 3;
+  uint32 checked_chunk_count = 4;
+  uint32 orphan_chunk_files = 5;
+  repeated IntegrityFinding findings = 6;
+  RepositoryHealthReport health = 7;
+}
+
+message RetentionPolicy {
+  uint32 max_snapshots = 1;
+  uint32 keep_daily = 2;
+  uint32 keep_weekly = 3;
+  uint32 keep_monthly = 4;
+  uint32 min_snapshot_age_hours = 5;
+  uint64 max_repository_bytes = 6;
+  bool respect_pinned = 7;
+}
+
+message RetentionOutcome {
+  repeated string deleted_snapshot_ids = 1;
+  repeated string deleted_chunk_ids = 2;
+  uint64 reclaimed_bytes = 3;
+  RepositoryHealthReport health = 4;
+}
+
+message PairingRecord {
+  string pairing_id = 1;
+  DeviceIdentity device = 2;
+  string bootstrap_code = 3;
+  string status = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message HealthStatus {
+  string status = 1;
+  string details = 2;
+}
+
+message StartPairingRequest {
+  DeviceIdentity device = 1;
+  string bootstrap_code = 2;
+}
+
+message CompletePairingRequest {
+  string pairing_id = 1;
+  bytes certificate_fingerprint = 2;
+}
+
+message RevokePairingRequest {
+  string pairing_id = 1;
+}
+
+message StartPairingResponse {
+  PairingRecord pairing = 1;
+}
+
+message CompletePairingResponse {
+  PairingRecord pairing = 1;
+}
+
+message RevokePairingResponse {
+  PairingRecord pairing = 1;
+}
+
+message StartBackupSessionRequest {
+  DeviceIdentity device = 1;
+  repeated BackupScope scopes = 2;
+  IdlePolicy proposed_idle_policy = 3;
+}
+
+message StartBackupSessionResponse {
+  BackupSession session = 1;
+}
+
+message GetBackupSessionRequest {
+  string session_id = 1;
+}
+
+message GetBackupSessionResponse {
+  BackupSession session = 1;
+}
+
+message CancelBackupSessionRequest {
+  string session_id = 1;
+}
+
+message CancelBackupSessionResponse {
+  BackupSession session = 1;
+}
+
+message CommitSnapshotRequest {
+  string session_id = 1;
+  SnapshotManifest manifest = 2;
+}
+
+message CommitSnapshotResponse {
+  SnapshotManifest snapshot = 1;
+}
+
+message GetChunkPresenceRequest {
+  repeated string chunk_ids = 1;
+}
+
+message GetChunkPresenceResponse {
+  repeated string present_chunk_ids = 1;
+}
+
+message UploadChunkMetadataRequest {
+  string session_id = 1;
+  ChunkDescriptor chunk = 2;
+}
+
+message UploadChunkMetadataResponse {
+  bool accepted = 1;
+  ChunkDescriptor chunk = 2;
+}
+
+message DownloadChunkMetadataRequest {
+  string chunk_id = 1;
+}
+
+message DownloadChunkMetadataResponse {
+  ChunkDescriptor chunk = 1;
+}
+
+message BootstrapRepositoryRequest {
+  RepositoryConfig config = 1;
+}
+
+message BootstrapRepositoryResponse {
+  RepositorySummary repository = 1;
+}
+
+message GetRepositorySummaryRequest {}
+
+message GetRepositorySummaryResponse {
+  RepositorySummary repository = 1;
+}
+
+message GetRepositoryHealthRequest {}
+
+message GetRepositoryHealthResponse {
+  RepositoryHealthReport report = 1;
+}
+
+message ListDevicesRequest {}
+
+message ListDevicesResponse {
+  repeated DeviceIdentity devices = 1;
+}
+
+message GetDeviceRequest {
+  string device_id = 1;
+}
+
+message GetDeviceResponse {
+  DeviceIdentity device = 1;
+  DevicePolicy policy = 2;
+}
+
+message UpsertDevicePolicyRequest {
+  DevicePolicy policy = 1;
+}
+
+message UpsertDevicePolicyResponse {
+  DevicePolicy policy = 1;
+}
+
+message RunIntegrityScanRequest {
+  IntegrityScanMode mode = 1;
+  bytes master_key = 2;
+}
+
+message RunIntegrityScanResponse {
+  IntegrityScanReport report = 1;
+}
+
+message PruneSnapshotsRequest {
+  RetentionPolicy policy = 1;
+}
+
+message PruneSnapshotsResponse {
+  RetentionOutcome outcome = 1;
+}
+
+message ListSnapshotsRequest {
+  string device_id = 1;
+}
+
+message ListSnapshotsResponse {
+  repeated SnapshotManifest snapshots = 1;
+}
+
+message GetSnapshotRequest {
+  string snapshot_id = 1;
+}
+
+message GetSnapshotResponse {
+  SnapshotManifest snapshot = 1;
+}
+
+message StartRestoreRequest {
+  RestoreJob job = 1;
+}
+
+message StartRestoreResponse {
+  RestoreJob job = 1;
+}
+
+message GetRestoreJobRequest {
+  string restore_job_id = 1;
+}
+
+message GetRestoreJobResponse {
+  RestoreJob job = 1;
+}
+
+message PublishEndpointRequest {
+  RemoteEndpointRecord endpoint = 1;
+}
+
+message PublishEndpointResponse {
+  RemoteEndpointRecord endpoint = 1;
+}
+
+message GetEndpointRequest {
+  string device_id = 1;
+}
+
+message GetEndpointResponse {
+  RemoteEndpointRecord endpoint = 1;
+}
+
+service PairingService {
+  rpc StartPairing(StartPairingRequest) returns (StartPairingResponse);
+  rpc CompletePairing(CompletePairingRequest) returns (CompletePairingResponse);
+  rpc RevokePairing(RevokePairingRequest) returns (RevokePairingResponse);
+}
+
+service BackupSessionService {
+  rpc StartBackupSession(StartBackupSessionRequest) returns (StartBackupSessionResponse);
+  rpc GetBackupSession(GetBackupSessionRequest) returns (GetBackupSessionResponse);
+  rpc CancelBackupSession(CancelBackupSessionRequest) returns (CancelBackupSessionResponse);
+  rpc CommitSnapshot(CommitSnapshotRequest) returns (CommitSnapshotResponse);
+}
+
+service ChunkTransferService {
+  rpc GetChunkPresence(GetChunkPresenceRequest) returns (GetChunkPresenceResponse);
+  rpc UploadChunkMetadata(UploadChunkMetadataRequest) returns (UploadChunkMetadataResponse);
+  rpc DownloadChunkMetadata(DownloadChunkMetadataRequest) returns (DownloadChunkMetadataResponse);
+}
+
+service RestoreService {
+  rpc ListSnapshots(ListSnapshotsRequest) returns (ListSnapshotsResponse);
+  rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
+  rpc StartRestore(StartRestoreRequest) returns (StartRestoreResponse);
+  rpc GetRestoreJob(GetRestoreJobRequest) returns (GetRestoreJobResponse);
+}
+
+service RepositoryAdminService {
+  rpc BootstrapRepository(BootstrapRepositoryRequest) returns (BootstrapRepositoryResponse);
+  rpc GetRepositorySummary(GetRepositorySummaryRequest) returns (GetRepositorySummaryResponse);
+  rpc GetRepositoryHealth(GetRepositoryHealthRequest) returns (GetRepositoryHealthResponse);
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  rpc GetDevice(GetDeviceRequest) returns (GetDeviceResponse);
+  rpc UpsertDevicePolicy(UpsertDevicePolicyRequest) returns (UpsertDevicePolicyResponse);
+  rpc RunIntegrityScan(RunIntegrityScanRequest) returns (RunIntegrityScanResponse);
+  rpc PruneSnapshots(PruneSnapshotsRequest) returns (PruneSnapshotsResponse);
+}
+
+service EndpointRegistryService {
+  rpc PublishEndpoint(PublishEndpointRequest) returns (PublishEndpointResponse);
+  rpc GetEndpoint(GetEndpointRequest) returns (GetEndpointResponse);
+}

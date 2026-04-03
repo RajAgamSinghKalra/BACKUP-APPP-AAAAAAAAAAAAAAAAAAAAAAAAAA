@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": false,
+    "outDir": ".test-dist",
+    "rootDir": "src"
+  },
+  "include": [
+    "src/lib/contracts.ts",
+    "src/lib/contracts.test.ts",
+    "src/node-builtins.d.ts",
+    "src/generated/**/*.ts"
+  ]
+}

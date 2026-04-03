@@ -1,0 +1,23 @@
+# Windows Packaging
+
+This directory contains the WiX Toolset 4 skeleton for the Windows installer.
+
+## Goals
+
+- Install the Windows background service
+- Install the desktop Tauri shell
+- Register start/stop behavior for the service
+- Reserve room for firewall rules, signed binaries, and upgrade handling
+
+## Current assumptions
+
+- `backup-service.exe` is produced under `target/release`
+- The desktop bundle is produced under `apps/desktop/src-tauri/target/release`
+- Drive selection happens in-app during first-run onboarding, not inside MSI UI
+
+## Next steps
+
+- Add service account hardening and recovery policy
+- Add firewall exception authoring for local pair/transfer ports
+- Bind installer versioning to GitHub release automation
+- Add upgrade, downgrade, and uninstall validation tests

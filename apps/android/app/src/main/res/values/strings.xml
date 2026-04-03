@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Backup Device</string>
+    <string name="background_backup_title">Backup in progress</string>
+    <string name="background_backup_message">Preparing backup data for transfer to your PC.</string>
+</resources>

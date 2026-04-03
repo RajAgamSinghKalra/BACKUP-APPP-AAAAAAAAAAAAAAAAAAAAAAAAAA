@@ -1,0 +1,24 @@
+name: Release Attestation
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  attest-desktop-bundle:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder artifact
+        run: |
+          mkdir -p out
+          echo "desktop bundle placeholder" > out/desktop.txt
+      - name: Generate artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-path: "out/desktop.txt"
