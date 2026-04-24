@@ -32,7 +32,7 @@ prost = "0.14.1"
 prost-build = "0.14.1"
 prost-types = "0.14.1"
 protoc-bin-vendored = "3.1.0"
-rand = "0.9.1"
+rand = "0.10.1"
 rcgen = "0.14.3"
 rusqlite = { version = "0.37.0", features = ["bundled"] }
 serde = { version = "1.0.219", features = ["derive"] }
