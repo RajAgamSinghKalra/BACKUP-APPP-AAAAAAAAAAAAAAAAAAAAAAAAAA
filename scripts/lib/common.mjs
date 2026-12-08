@@ -15,6 +15,7 @@ export const desktopDir = path.join(repoRoot, "apps", "desktop");
 export const desktopTauriDir = path.join(desktopDir, "src-tauri");
 export const packagingDir = path.join(repoRoot, "packaging", "windows");
 export const defaultTargets = ["rust", "desktop", "android", "windows-package"];
+const supportedTargets = new Set(defaultTargets);
 
 export function isEntryPoint(metaUrl) {
   const entry = process.argv[1];
@@ -211,13 +212,27 @@ export function parseTargets(argv = process.argv.slice(2)) {
     return new Set(defaultTargets);
   }
 
-  return new Set(
+  const targets = new Set(
     explicit
       .replace("--targets=", "")
       .split(/[,\s]+/)
       .map((value) => value.trim())
       .filter(Boolean),
   );
+
+  if (targets.size === 0) {
+    throw new Error("--targets must include at least one supported target");
+  }
+
+  const unsupported = [...targets].filter((target) => !supportedTargets.has(target));
+  if (unsupported.length > 0) {
+    throw new Error(
+      `Unsupported target${unsupported.length === 1 ? "" : "s"}: ${unsupported.join(", ")}. ` +
+        `Choose from: ${defaultTargets.join(", ")}`,
+    );
+  }
+
+  return targets;
 }
 
 export function hasFlag(flag, argv = process.argv.slice(2)) {
