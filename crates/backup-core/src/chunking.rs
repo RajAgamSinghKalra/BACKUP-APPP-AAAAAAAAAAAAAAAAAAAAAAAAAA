@@ -27,21 +27,32 @@ impl Default for ChunkingConfig {
     }
 }
 
-pub fn chunk_bytes(bytes: &[u8], config: ChunkingConfig) -> Vec<ChunkDescriptor> {
-    FastCDC::new(bytes, config.min_size, config.avg_size, config.max_size)
-        .map(|entry| {
-            let chunk = &bytes[entry.offset..entry.offset + entry.length];
-            let (chunk_id, digest) = chunk_identity(chunk);
-            ChunkDescriptor {
-                chunk_id,
-                offset: entry.offset as u64,
-                length: entry.length as u64,
-                digest,
-                nonce: Vec::new(),
-                compression: CompressionKind::None,
-            }
-        })
-        .collect()
+pub fn chunk_bytes(bytes: &[u8], config: ChunkingConfig) -> Result<Vec<ChunkDescriptor>> {
+    if config.min_size == 0
+        || config.min_size > config.avg_size
+        || config.avg_size > config.max_size
+    {
+        return Err(crate::BackupError::InvalidContract(
+            "chunk sizes must satisfy 0 < min_size <= avg_size <= max_size".to_owned(),
+        ));
+    }
+
+    Ok(
+        FastCDC::new(bytes, config.min_size, config.avg_size, config.max_size)
+            .map(|entry| {
+                let chunk = &bytes[entry.offset..entry.offset + entry.length];
+                let (chunk_id, digest) = chunk_identity(chunk);
+                ChunkDescriptor {
+                    chunk_id,
+                    offset: entry.offset as u64,
+                    length: entry.length as u64,
+                    digest,
+                    nonce: Vec::new(),
+                    compression: CompressionKind::None,
+                }
+            })
+            .collect(),
+    )
 }
 
 pub fn chunk_identity(bytes: &[u8]) -> (String, Vec<u8>) {
@@ -88,10 +99,36 @@ mod tests {
     #[test]
     fn chunks_are_deterministic() {
         let payload = vec![b'a'; 512 * 1024];
-        let first = chunk_bytes(&payload, ChunkingConfig::default());
-        let second = chunk_bytes(&payload, ChunkingConfig::default());
+        let first = chunk_bytes(&payload, ChunkingConfig::default()).unwrap();
+        let second = chunk_bytes(&payload, ChunkingConfig::default()).unwrap();
         assert_eq!(first, second);
         assert!(!first.is_empty());
+    }
+
+    #[test]
+    fn chunking_rejects_invalid_size_ranges() {
+        let payload = b"data";
+        let invalid = [
+            ChunkingConfig {
+                min_size: 0,
+                avg_size: 1,
+                max_size: 1,
+            },
+            ChunkingConfig {
+                min_size: 8,
+                avg_size: 4,
+                max_size: 16,
+            },
+            ChunkingConfig {
+                min_size: 4,
+                avg_size: 16,
+                max_size: 8,
+            },
+        ];
+
+        for config in invalid {
+            assert!(chunk_bytes(payload, config).is_err());
+        }
     }
 
     #[test]
