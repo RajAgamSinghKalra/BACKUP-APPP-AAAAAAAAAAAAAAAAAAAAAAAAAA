@@ -4,6 +4,12 @@ on:
   push:
     branches: ["main"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      require_android_emulator:
+        description: Fail if Android instrumentation hardware is unavailable
+        type: boolean
+        default: true
 
 jobs:
   windows:
@@ -61,13 +67,25 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Canonical Android validation
         run: pnpm run check -- --targets=android --skip-android-instrumentation
-      - name: Enable emulator hardware acceleration
+      - name: Check emulator hardware acceleration
+        id: emulator-hardware
+        env:
+          REQUIRE_EMULATOR: ${{ github.event_name == 'workflow_dispatch' && inputs.require_android_emulator }}
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Android instrumentation not run: runner has no usable KVM device. JVM tests and APK build ran above."
+            if [ "$REQUIRE_EMULATOR" = "true" ]; then exit 1; fi
+          fi
       - name: Android emulator smoke
+        if: steps.emulator-hardware.outputs.available == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
