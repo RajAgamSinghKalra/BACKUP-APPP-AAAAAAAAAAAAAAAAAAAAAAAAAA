@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -48,6 +49,7 @@ fun BackupDeviceApp() {
                 AppDestination.topLevelDestinations.forEach { destination ->
                     val isSelected = currentDestination.route == destination.route
                     NavigationBarItem(
+                        modifier = Modifier.testTag("destination-${destination.route}"),
                         selected = isSelected,
                         onClick = {
                             if (!isSelected) {
