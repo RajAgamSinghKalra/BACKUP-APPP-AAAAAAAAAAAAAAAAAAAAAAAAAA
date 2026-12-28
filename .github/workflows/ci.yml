@@ -42,7 +42,7 @@ jobs:
             target/release/backup_platform_desktop.exe
 
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,7 +60,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Canonical Android validation
-        run: pnpm run check -- --targets=android
+        run: pnpm run check -- --targets=android --skip-android-instrumentation
       - name: Android emulator smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:

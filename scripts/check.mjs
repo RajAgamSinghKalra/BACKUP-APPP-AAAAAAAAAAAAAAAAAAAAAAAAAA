@@ -2,6 +2,7 @@ import path from "node:path";
 
 import {
   defaultTargets,
+  hasFlag,
   parseTargets,
   repoRoot,
   runCommand,
@@ -40,7 +41,9 @@ if (targets.has("desktop")) {
 if (targets.has("android")) {
   runCommand("pnpm", ["android:test"]);
   runCommand("pnpm", ["android:build"]);
-  runCommand("pnpm", ["android:smoke"]);
+  if (!hasFlag("--skip-android-instrumentation")) {
+    runCommand("pnpm", ["android:smoke"]);
+  }
 }
 
 if (targets.has("windows-package")) {
