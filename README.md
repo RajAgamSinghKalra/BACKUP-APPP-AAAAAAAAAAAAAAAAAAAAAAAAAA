@@ -237,7 +237,7 @@ More detail is in [`docs/tooling.md`](./docs/tooling.md).
 
 ## What Has Been Verified Recently
 
-The current tree has been validated with the project’s root commands, including:
+The current tree has been validated with the projectâ€™s root commands, including:
 
 - Rust fmt/clippy/test
 - desktop build/typecheck flows
@@ -299,6 +299,7 @@ Use the reporting guidance in [`SECURITY.md`](./SECURITY.md).
 - [`docs/architecture.md`](./docs/architecture.md)
 - [`docs/tooling.md`](./docs/tooling.md)
 - [`docs/threat-model.md`](./docs/threat-model.md)
+- [Local transfer protocol and verified loopback demo](./docs/local-transfer-protocol.md)
 
 ## Short Version
 

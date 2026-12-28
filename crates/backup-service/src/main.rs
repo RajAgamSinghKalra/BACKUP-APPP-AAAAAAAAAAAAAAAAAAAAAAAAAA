@@ -11,7 +11,7 @@ use backup_core::{RepositoryConfig, repository::Repository};
 use camino::Utf8PathBuf;
 use clap::{Parser, Subcommand};
 use tokio::net::TcpListener;
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use tower_http::trace::TraceLayer;
 use tracing::info;
 
 use crate::{
@@ -53,17 +53,32 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn serve_http(config: ServiceConfig) -> anyhow::Result<()> {
+    let loopback_only = config
+        .bind
+        .parse::<std::net::SocketAddr>()
+        .is_ok_and(|address| address.ip().is_loopback());
     let app = app(Arc::new(AppState {
         application: ServiceApplication::new(config.clone()),
         config: config.clone(),
+        api_token: std::env::var("BACKUP_SERVICE_TOKEN")
+            .ok()
+            .map(std::sync::Arc::<str>::from),
+        master_key: configured_master_key(),
+        loopback_only,
+        transfer_lock: Arc::new(tokio::sync::Mutex::new(())),
     }))
-    .layer(CorsLayer::permissive())
     .layer(TraceLayer::new_for_http());
 
     let listener = TcpListener::bind(&config.bind).await?;
     info!("backup service listening on {}", config.bind);
     serve(listener, app).await?;
     Ok(())
+}
+
+fn configured_master_key() -> Option<[u8; 32]> {
+    let encoded = std::env::var("BACKUP_SERVICE_MASTER_KEY").ok()?;
+    let decoded = hex::decode(encoded).ok()?;
+    decoded.try_into().ok()
 }
 
 fn run_smoke(repository_root: Option<PathBuf>) -> anyhow::Result<()> {

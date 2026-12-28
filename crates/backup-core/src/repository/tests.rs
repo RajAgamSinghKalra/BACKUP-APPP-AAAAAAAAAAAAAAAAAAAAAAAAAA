@@ -332,6 +332,29 @@ fn repository_round_trips_snapshot_payloads_and_reconstructs_files() {
         )
         .unwrap();
     assert_eq!(fs::read(restored_path.as_str()).unwrap(), b"hello world");
+    assert_eq!(
+        repository
+            .read_file_range(
+                "snap-1",
+                Utf8PathBuf::from("DCIM/hello.txt").as_path(),
+                4,
+                5,
+                &key,
+            )
+            .unwrap(),
+        (11, b"o wor".to_vec())
+    );
+    assert!(
+        repository
+            .read_file_range(
+                "snap-1",
+                Utf8PathBuf::from("DCIM/hello.txt").as_path(),
+                12,
+                1,
+                &key,
+            )
+            .is_err()
+    );
     assert!(
         repository
             .restore_snapshot_file(
@@ -733,4 +756,35 @@ fn failed_migration_rolls_back_transaction() {
         .optional()
         .unwrap();
     assert!(exists.is_none());
+}
+
+#[test]
+fn duplicate_upload_rejects_corrupted_existing_chunk() {
+    let root = test_root("duplicate-corrupt-chunk");
+    clean_root(&root);
+    let repository = Repository::bootstrap(bootstrap_config(root.clone())).unwrap();
+    let device = primary_device();
+    let session = repository
+        .start_backup_session(&device, vec![photos_scope()], None)
+        .unwrap();
+    let payload = b"synthetic duplicate data";
+    let key = master_key();
+    let chunk = store_chunk(&repository, &session.session_id, &device, 0, payload, &key);
+    fs::write(
+        repository.paths.chunk_path(&chunk.chunk_id).as_str(),
+        b"tampered",
+    )
+    .unwrap();
+    assert!(
+        repository
+            .put_chunk(
+                &session.session_id,
+                &device,
+                &descriptor_for_bytes(0, payload),
+                payload,
+                &key
+            )
+            .is_err()
+    );
+    clean_root(&root);
 }

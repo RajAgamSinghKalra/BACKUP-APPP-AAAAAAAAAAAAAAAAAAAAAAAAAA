@@ -74,6 +74,7 @@ impl Repository {
                 self.verify_existing_chunk_metadata(&existing, &digest, plaintext.len() as u64)?;
                 let chunk_path = self.paths.chunk_path(&descriptor.chunk_id);
                 if path_exists(chunk_path.as_path()) {
+                    self.read_chunk_record(&existing, master_key)?;
                     return Ok(ChunkDescriptor {
                         chunk_id: descriptor.chunk_id.clone(),
                         offset: descriptor.offset,
@@ -99,12 +100,13 @@ impl Repository {
         let temp_path = staging_dir.join(format!("{}.tmp", Uuid::now_v7()));
         fs::write(temp_path.as_str(), &ciphertext)?;
 
-        let mut created_file = false;
         if !path_exists(final_path.as_path()) {
             publish_atomic_file(&temp_path, &final_path)?;
-            created_file = true;
         } else {
             fs::remove_file(temp_path.as_str())?;
+            return Err(BackupError::InvalidContract(
+                "unexpected existing chunk payload; run repository integrity checks".to_owned(),
+            ));
         }
 
         let record = StoredChunkRecord {
@@ -126,7 +128,7 @@ impl Repository {
         if let Err(error) =
             store::upsert_stored_chunk(&connection, &record, descriptor.offset, descriptor.length)
         {
-            if created_file && path_exists(final_path.as_path()) {
+            if path_exists(final_path.as_path()) {
                 let _ = fs::remove_file(final_path.as_str());
             }
             return Err(error);
@@ -175,6 +177,69 @@ impl Repository {
             output.extend(self.read_chunk(chunk_id, master_key)?);
         }
         Ok(output)
+    }
+
+    /// Reads a bounded byte range from a snapshot file without assembling the
+    /// entire file in memory. Each encrypted chunk is decoded only as the
+    /// requested range reaches it.
+    pub fn read_file_range(
+        &self,
+        snapshot_id: &str,
+        relative_path: &Utf8Path,
+        offset: u64,
+        max_bytes: u64,
+        master_key: &[u8; 32],
+    ) -> Result<(u64, Vec<u8>)> {
+        let snapshot = self
+            .get_snapshot(snapshot_id)?
+            .ok_or(BackupError::NotFound("snapshot"))?;
+        let file = snapshot
+            .files
+            .iter()
+            .find(|entry| entry.relative_path == relative_path)
+            .ok_or(BackupError::NotFound("snapshot file"))?;
+        if offset > file.original_size {
+            return Err(BackupError::InvalidContract(
+                "file range starts past end of file".to_owned(),
+            ));
+        }
+
+        let total_size = file.original_size;
+        let range_end = offset.saturating_add(max_bytes).min(total_size);
+        let capacity = usize::try_from(range_end - offset).map_err(|_| {
+            BackupError::InvalidContract(
+                "requested file range exceeds addressable memory".to_owned(),
+            )
+        })?;
+        let mut output = Vec::with_capacity(capacity);
+        let mut chunk_start = 0_u64;
+        for chunk_id in &file.chunk_ids {
+            let chunk = self
+                .get_chunk_metadata(chunk_id)?
+                .ok_or(BackupError::NotFound("chunk metadata"))?;
+            let chunk_end = chunk_start.saturating_add(chunk.length);
+            let overlap_start = offset.max(chunk_start);
+            let overlap_end = range_end.min(chunk_end);
+            if overlap_start < overlap_end {
+                let plaintext = self.read_chunk(chunk_id, master_key)?;
+                if plaintext.len() as u64 != chunk.length {
+                    return Err(BackupError::InvalidContract(
+                        "stored chunk length does not match snapshot metadata".to_owned(),
+                    ));
+                }
+                let local_start = (overlap_start - chunk_start) as usize;
+                let local_end = (overlap_end - chunk_start) as usize;
+                output.extend_from_slice(&plaintext[local_start..local_end]);
+            }
+            chunk_start = chunk_end;
+        }
+
+        if chunk_start != total_size || output.len() as u64 != range_end - offset {
+            return Err(BackupError::InvalidContract(
+                "snapshot file size does not match its chunk layout".to_owned(),
+            ));
+        }
+        Ok((total_size, output))
     }
 
     pub fn commit_snapshot(
