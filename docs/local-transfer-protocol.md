@@ -31,15 +31,16 @@ Every route below requires `Authorization: Bearer <token>`.
 The service integration tests exercise session creation, authenticated and rejected uploads, duplicate retry, manifest commit, range download across chunk boundaries, and oversized-body rejection using generated data. Android JVM tests use a local test HTTP server to check request construction, bearer headers, path encoding, and bounded range parsing. These checks do not use an Android device or emulator.
 
 A live Windows service smoke passed over a randomly assigned loopback port with temporary generated data:
+
 - authenticated bootstrap and session creation, and rejection without the token;
 - repeated content-addressed chunk upload, a successful snapshot commit, rejection of commit replay, and byte-exact restoration using seven-byte ranges.
 
 Reproduce with a Python environment containing the optional blake3 package and a locally compiled service binary:
 
-~~~powershell
+```powershell
 cargo build -p backup-service --locked
 python -m pip install blake3
 python scripts/smoke_local_transfer.py --service target/debug/backup-service.exe
-~~~
+```
 
 The transfer lock serializes operations in this service process. Run one service per repository. The direct core restore-to-disk method still materializes a complete file in memory; the range API uses bounded output with chunk-at-a-time reads. Real phone discovery, pairing, manifest generation, WorkManager wiring, authentication lifecycle, cross-process coordination and installed Windows service hosting still require additional implementation and testing.
