@@ -49,6 +49,13 @@ if (targets.has("android")) {
 if (targets.has("windows-package")) {
   const packageArgs = ["package:windows"];
   if (targets.has("rust") && targets.has("desktop")) {
+    runCommand("cargo", [
+      "build",
+      "--release",
+      "-p",
+      "backup-service",
+      "--locked",
+    ]);
     packageArgs.push("--", "--skip-build");
   }
   runCommand("pnpm", packageArgs);

@@ -47,12 +47,22 @@ async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     match cli.command.unwrap_or(Command::Serve) {
         Command::Serve => serve_http(cli.config).await,
-        Command::WindowsService => windows_service::run_windows_service(),
+        Command::WindowsService => windows_service::run_windows_service(cli.config),
         Command::Smoke { repository_root } => run_smoke(repository_root),
     }
 }
 
 async fn serve_http(config: ServiceConfig) -> anyhow::Result<()> {
+    let (listener, app) = prepare_http(config).await?;
+    serve(listener, app)
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}
+
+async fn prepare_http(config: ServiceConfig) -> anyhow::Result<(TcpListener, axum::Router)> {
     let loopback_only = config
         .bind
         .parse::<std::net::SocketAddr>()
@@ -71,8 +81,7 @@ async fn serve_http(config: ServiceConfig) -> anyhow::Result<()> {
 
     let listener = TcpListener::bind(&config.bind).await?;
     info!("backup service listening on {}", config.bind);
-    serve(listener, app).await?;
-    Ok(())
+    Ok((listener, app))
 }
 
 fn configured_master_key() -> Option<[u8; 32]> {

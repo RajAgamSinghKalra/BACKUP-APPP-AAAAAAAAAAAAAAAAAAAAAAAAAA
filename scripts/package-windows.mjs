@@ -41,6 +41,8 @@ runCommand(
     "wix",
     "--",
     "build",
+    "-arch",
+    "x64",
     path.join(packagingDir, "BackupDevice.wxs"),
     "-define",
     `StageDir=${stageDir}`,

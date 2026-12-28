@@ -43,4 +43,8 @@ python -m pip install blake3
 python scripts/smoke_local_transfer.py --service target/debug/backup-service.exe
 ```
 
-The transfer lock serializes operations in this service process. Run one service per repository. The direct core restore-to-disk method still materializes a complete file in memory; the range API uses bounded output with chunk-at-a-time reads. Real phone discovery, pairing, manifest generation, WorkManager wiring, authentication lifecycle, cross-process coordination and installed Windows service hosting still require additional implementation and testing.
+The transfer lock serializes operations in this service process. Run one service per repository. The direct core restore-to-disk method still materializes a complete file in memory; the range API uses bounded output with chunk-at-a-time reads. Real phone discovery, pairing, manifest generation, WorkManager wiring, authentication lifecycle, cross-process coordination and production service secret management still require additional implementation and testing.
+
+## Installed Windows service
+
+The MSI registers the service using the windows-service subcommand, which reports running/stopped state to the Windows Service Control Manager and handles stop and shutdown. An unconfigured installation deliberately runs without a listener. To enable the authenticated data plane, the service process needs both generated secrets, an explicit absolute BACKUP_SERVICE_REPOSITORY location, and a loopback BACKUP_SERVICE_BIND. The normal serve subcommand is the tested local development path. The installer smoke exercises installation, service lifecycle, and uninstall on an isolated Windows CI runner; do not use it against an existing installation.

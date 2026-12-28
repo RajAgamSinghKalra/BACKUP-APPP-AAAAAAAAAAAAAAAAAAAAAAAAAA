@@ -31,6 +31,7 @@
           Name="BackupDeviceService"
           DisplayName="Backup Device Service"
           Description="Background repository and transfer service for Backup Device."
+          Arguments="windows-service"
           Start="auto"
           Type="ownProcess"
           Vital="yes"
