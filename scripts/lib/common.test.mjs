@@ -7,10 +7,10 @@ test("uses all supported targets when no filter is provided", () => {
 });
 
 test("parses a comma separated subset of supported targets", () => {
-  assert.deepEqual([...parseTargets(["--targets=desktop,android"])], [
-    "desktop",
-    "android",
-  ]);
+  assert.deepEqual(
+    [...parseTargets(["--targets=desktop,android"])],
+    ["desktop", "android"],
+  );
 });
 
 test("rejects empty and unknown target filters", () => {

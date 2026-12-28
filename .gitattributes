@@ -1,0 +1,5 @@
+# Keep source checkout bytes consistent with .editorconfig and Prettier in CI.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.binpb binary
+*.jar binary

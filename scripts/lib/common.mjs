@@ -224,7 +224,9 @@ export function parseTargets(argv = process.argv.slice(2)) {
     throw new Error("--targets must include at least one supported target");
   }
 
-  const unsupported = [...targets].filter((target) => !supportedTargets.has(target));
+  const unsupported = [...targets].filter(
+    (target) => !supportedTargets.has(target),
+  );
   if (unsupported.length > 0) {
     throw new Error(
       `Unsupported target${unsupported.length === 1 ? "" : "s"}: ${unsupported.join(", ")}. ` +
