@@ -196,6 +196,22 @@ impl Repository {
         store::load_snapshot(&connection, snapshot_id)
     }
 
+    /// Reconstructs one snapshot file below a caller-selected destination root.
+    ///
+    /// The restore writer rejects traversal, rejects symlinked parent
+    /// directories encountered during traversal, and never overwrites an
+    /// existing file.
+    pub fn restore_snapshot_file(
+        &self,
+        snapshot_id: &str,
+        relative_path: &Utf8Path,
+        destination_root: &Utf8Path,
+        master_key: &[u8; 32],
+    ) -> Result<Utf8PathBuf> {
+        let contents = self.read_file(snapshot_id, relative_path, master_key)?;
+        crate::restore::write_restored_file(destination_root, relative_path, &contents)
+    }
+
     pub fn start_restore_job(&self, job: &RestoreJob) -> Result<RestoreJob> {
         let mut connection = self.connect()?;
         store::start_restore_job(&mut connection, job)

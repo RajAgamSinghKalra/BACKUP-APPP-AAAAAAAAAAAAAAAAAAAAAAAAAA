@@ -9,6 +9,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.backupdevice.android.R
 import com.backupdevice.android.contracts.ContractAdapters
 import com.backupdevice.android.scheduler.BackupScheduler
@@ -37,13 +38,17 @@ class ScheduledBackupWorker(
 
         Log.i(
             TAG,
-            "Backup worker skeleton invoked for scopes=${scopes.joinToString { it.name }} idlePolicyPreset=${ContractAdapters.idlePolicyPreset(idlePolicy).name}",
+            "Backup worker cannot run a transfer yet; scopes=${scopes.joinToString { it.name }} idlePolicyPreset=${ContractAdapters.idlePolicyPreset(idlePolicy).name}",
         )
 
         setForeground(getForegroundInfo())
 
-        // TODO: Replace this with content discovery, chunking, encryption, and transport work.
-        return Result.success()
+        // A successful WorkManager result would falsely tell callers that data
+        // was backed up. Until discovery and transport are wired, fail with a
+        // readable reason so the UI and diagnostics cannot report a false success.
+        return Result.failure(
+            workDataOf("error" to "Backup is not available yet: file discovery and transfer are not connected."),
+        )
     }
 
     companion object {

@@ -9,7 +9,7 @@ This directory contains a self-contained Android app skeleton for the backup pla
 - repo-root protobuf generation wired into the Android Gradle build
 - canonical proto-backed contract adapters for scope selection and idle policy
 - basic navigation between backup scope selection and settings
-- WorkManager worker skeleton
+- WorkManager scheduling scaffold; the worker currently reports failure because file discovery and transfer are not connected
 - runtime permission helper skeleton
 - DataStore-backed backup settings persistence
 - scheduler hooks for one-shot backup work and boot recovery
@@ -60,3 +60,7 @@ The instrumentation smoke test requires a connected device or emulator.
 - connect the worker to the shared Rust core and transport protocol
 - replace placeholder backup execution with index, packaging, and transport layers
 - expand the current smoke tests into persistence, worker execution, and permission-flow coverage once Android CI/emulator coverage is available
+
+The scheduled worker does not claim a successful backup. Until file discovery and
+transport are implemented, it returns a failure with a diagnostic message so a
+queued job cannot be mistaken for a completed copy.

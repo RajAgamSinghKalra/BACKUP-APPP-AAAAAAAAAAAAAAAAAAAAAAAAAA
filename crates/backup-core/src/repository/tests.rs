@@ -322,6 +322,27 @@ fn repository_round_trips_snapshot_payloads_and_reconstructs_files() {
             .unwrap(),
         b"hello world".to_vec()
     );
+    let restore_root = root_for_restore(&repository);
+    let restored_path = repository
+        .restore_snapshot_file(
+            "snap-1",
+            Utf8PathBuf::from("DCIM/hello.txt").as_path(),
+            &restore_root,
+            &key,
+        )
+        .unwrap();
+    assert_eq!(fs::read(restored_path.as_str()).unwrap(), b"hello world");
+    assert!(
+        repository
+            .restore_snapshot_file(
+                "snap-1",
+                Utf8PathBuf::from("DCIM/hello.txt").as_path(),
+                &restore_root,
+                &key,
+            )
+            .is_err()
+    );
+    assert_eq!(fs::read(restored_path.as_str()).unwrap(), b"hello world");
     assert_eq!(
         repository.get_snapshot("snap-1").unwrap().unwrap(),
         snapshot
@@ -340,6 +361,10 @@ fn repository_round_trips_snapshot_payloads_and_reconstructs_files() {
     assert_eq!(health.status, RepositoryHealthState::Healthy);
     assert_eq!(health.snapshot_count, 1);
     assert_eq!(health.chunk_count, 2);
+}
+
+fn root_for_restore(repository: &Repository) -> Utf8PathBuf {
+    repository.paths.root.join("test-restore-output")
 }
 
 #[test]
