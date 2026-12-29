@@ -11,7 +11,19 @@ use camino::Utf8PathBuf;
 use time::OffsetDateTime;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    const DATA_BYTES: usize = 32 * 1024 * 1024;
+    let mut arguments = std::env::args().skip(1);
+    let mib = match arguments.next() {
+        None => 32,
+        Some(flag) if flag == "--mib" => arguments
+            .next()
+            .ok_or("--mib requires a size")?
+            .parse::<usize>()?,
+        Some(_) => return Err("usage: synthetic_backup_benchmark [--mib SIZE]".into()),
+    };
+    if arguments.next().is_some() || !(1..=1024).contains(&mib) {
+        return Err("benchmark size must be between 1 and 1024 MiB".into());
+    }
+    let data_bytes = mib * 1024 * 1024;
     let root = std::env::temp_dir().join(format!("backup-bench-{}", uuid::Uuid::now_v7()));
     let root = Utf8PathBuf::from_path_buf(root).map_err(|_| "temp path was not UTF-8")?;
     let key = [0x5a; 32];
@@ -23,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         certificate_fingerprint: None,
     };
 
-    let mut data = vec![0_u8; DATA_BYTES];
+    let mut data = vec![0_u8; data_bytes];
     let mut state = 0x8f31_5a27_u32;
     for byte in &mut data {
         state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -107,7 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(restored, data, "synthetic restore must exactly match input");
 
     let health = repository.repository_health()?;
-    println!("dataset_bytes={DATA_BYTES}");
+    println!("dataset_bytes={data_bytes}");
     println!("chunks={}", descriptors.len());
     println!("chunking_ms={}", chunking_elapsed.as_millis());
     println!("first_ingest_and_commit_ms={}", ingest_elapsed.as_millis());

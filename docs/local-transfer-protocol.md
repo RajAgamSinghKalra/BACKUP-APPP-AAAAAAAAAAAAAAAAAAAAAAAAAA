@@ -49,4 +49,14 @@ The transfer lock serializes operations in this service process. Run one service
 
 The MSI registers the service using the windows-service subcommand, which reports running/stopped state to the Windows Service Control Manager and handles stop and shutdown. An unconfigured installation deliberately runs without a listener. To enable the authenticated data plane, the service process needs both generated secrets, an explicit absolute BACKUP_SERVICE_REPOSITORY location, and a loopback BACKUP_SERVICE_BIND. The normal serve subcommand is the tested local development path. The installer smoke exercises installation, service lifecycle, and uninstall on an isolated Windows CI runner; do not use it against an existing installation.
 
-The automated Android JVM tests and debug APK build run on CI regardless of emulator support. CI runs the connected instrumentation suite when the Linux runner exposes usable KVM hardware. A runner without KVM emits an explicit warning and skips only the connected-device step; the manual CI dispatch can require it and fail if hardware is unavailable. The current hosted runner did not expose a usable KVM device. No physical phone was tested.
+The automated Android JVM tests and debug APK build run on CI regardless of emulator support. CI runs the connected instrumentation suite when the Linux runner exposes usable KVM hardware. A runner without KVM emits an explicit warning and skips only the connected-device step; the manual CI dispatch can require it and fail if hardware is unavailable. Some hosted runners did not expose usable KVM. A subsequent Android API 35 emulator run passed the connected navigation test. No physical phone was tested.
+
+## Larger local storage benchmark
+
+The benchmark accepts an optional size in MiB. It generates deterministic pseudo-random bytes, commits a snapshot, commits a second snapshot referencing the same chunks, and verifies an exact byte-for-byte restore. Run it with an optimized build:
+
+```powershell
+cargo run -p backup-core --example synthetic_backup_benchmark --release --locked -- --mib 1024
+```
+
+A local 1 GiB run on Windows produced 809 chunks, 11.765 seconds for initial ingest and commit, and 8.987 seconds for restore. The duplicate snapshot commit took 175 ms. Logical size was 2 GiB and deduplicated bytes were 1 GiB, with exact byte comparison passing. This is a local generated-data storage benchmark, independent of phone transport, network speed, or production backup performance.
